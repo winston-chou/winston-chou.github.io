@@ -89,18 +89,98 @@
       line-height: 1.4;
     }
 
+    .photo-carousel {
+      min-width: 0;
+    }
+
+    .photo-slides {
+      display: grid;
+    }
+
+    .photo-slide {
+      grid-area: 1 / 1;
+      min-width: 0;
+      margin: 0;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 450ms ease, visibility 450ms;
+    }
+
+    .photo-slide.is-active {
+      opacity: 1;
+      visibility: visible;
+    }
+
     .photo {
+      display: block;
+      box-sizing: border-box;
       width: 100%;
+      height: auto;
+      aspect-ratio: 3 / 2;
+      object-fit: contain;
+      background-color: whitesmoke;
       border-radius: 8px;
       border: 1px solid #dce3ee;
     }
 
+    .photo-cropped {
+      object-fit: cover;
+      object-position: center;
+    }
+
     .caption {
-      margin-top: 0px;
+      margin: 8px 0 0;
       color: #667085;
       font-size: 12px;
       text-align: center;
       font-style: italic;
+    }
+
+    .photo-controls:not([hidden]) {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .photo-controls button {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 4px 10px;
+      border: 1px solid #dce3ee;
+      border-radius: 6px;
+      background-color: white;
+      color: #0647c9;
+      font: inherit;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .photo-controls button:hover {
+      background-color: #eef4ff;
+    }
+
+    .photo-controls button:focus-visible {
+      outline: 2px solid #0647c9;
+      outline-offset: 3px;
+    }
+
+    .photo-controls .photo-toggle {
+      min-width: 70px;
+      margin-right: auto;
+    }
+
+    .photo-count {
+      color: #667085;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .photo-slide {
+        transition: none;
+      }
     }
 
     .links a {
@@ -341,9 +421,27 @@
         </p>
       </div>
 
-      <div>
-        <img class="photo" src="kdd-2025.jpg" alt="Accepting the Best Paper Award at KDD 2025">
-        <p class="caption">Accepting the Best Paper Award at KDD '25 - a real career highlight.</p>
+      <div class="photo-carousel" role="region" aria-roledescription="carousel" aria-label="Career highlights">
+        <div class="photo-slides" id="career-photos" aria-live="off">
+          <figure class="photo-slide is-active" role="group" aria-roledescription="slide" aria-label="1 of 3">
+            <img class="photo photo-cropped" src="barcelona-2024.jpg" width="1803" height="1014" alt="In Barcelona for KDD 2024">
+            <figcaption class="caption">With friends and coauthors in Barcelona for KDD '24.</figcaption>
+          </figure>
+          <figure class="photo-slide" role="group" aria-roledescription="slide" aria-label="2 of 3" aria-hidden="true">
+            <img class="photo" src="kdd-2025.jpg" width="1800" height="1200" alt="Accepting the Best Paper Award at KDD 2025">
+            <figcaption class="caption">Accepting the Best Paper Award at KDD '25.</figcaption>
+          </figure>
+          <figure class="photo-slide" role="group" aria-roledescription="slide" aria-label="3 of 3" aria-hidden="true">
+            <img class="photo photo-cropped" src="code-2026.png" width="1200" height="785" alt="On stage for the Practitioners Panel at CODE@MIT '26">
+            <figcaption class="caption">On the Practitioners Panel at CODE@MIT '26.</figcaption>
+          </figure>
+        </div>
+        <div class="photo-controls" hidden>
+          <button class="photo-toggle" type="button" aria-controls="career-photos" aria-label="Pause photo rotation">Pause</button>
+          <button class="photo-prev" type="button" aria-controls="career-photos" aria-label="Previous photo">&#8249;</button>
+          <span class="photo-count" aria-hidden="true">1 / 3</span>
+          <button class="photo-next" type="button" aria-controls="career-photos" aria-label="Next photo">&#8250;</button>
+        </div>
       </div>
     </section>
 
@@ -353,7 +451,7 @@
       <ul class="highlights">
         <li>
           <h3>AI for data science</h3>
-          <p>A human-augmenting agentic workflow for observational causal inference.  See our <a href="https://netflixtechblog.com/a-human-augmenting-agentic-workflow-for-causal-inference-4623f0a9c5af">Netflix Tech Blog post</a> and <a href="https://github.com/Netflix-Skunkworks/oci-agent">open-source Python package</a>.</p>
+          <p>A human-augmenting agentic workflow for observational causal inference.  See our <a href="https://netflixtechblog.com/a-human-augmenting-agentic-workflow-for-causal-inference-4623f0a9c5af">Netflix Tech Blog</a>, <a href="https://github.com/Netflix-Skunkworks/oci-agent">Python package</a>, and <a href="https://arxiv.org/abs/2607.22443">forthcoming KDD paper</a>.</p>
         </li>
         <li>
           <h3>Evaluating decision rules for A/B tests</h3>
@@ -527,5 +625,86 @@
   <footer>
     Last updated: December 2026
   </footer>
+
+  <script>
+    (() => {
+      const carousel = document.querySelector('.photo-carousel');
+      const slides = [...carousel.querySelectorAll('.photo-slide')];
+      const slideContainer = carousel.querySelector('.photo-slides');
+      const controls = carousel.querySelector('.photo-controls');
+      const toggle = carousel.querySelector('.photo-toggle');
+      const count = carousel.querySelector('.photo-count');
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+      let current = 0;
+      let playing = !reducedMotion.matches;
+      let hovering = false;
+      let timer;
+
+      function showSlide(index) {
+        current = (index + slides.length) % slides.length;
+        slides.forEach((slide, i) => {
+          slide.classList.toggle('is-active', i === current);
+          slide.setAttribute('aria-hidden', String(i !== current));
+        });
+        count.textContent = `${current + 1} / ${slides.length}`;
+      }
+
+      function updatePlayback() {
+        window.clearTimeout(timer);
+        toggle.textContent = playing ? 'Pause' : 'Play';
+        toggle.setAttribute('aria-label', playing ? 'Pause photo rotation' : 'Start photo rotation');
+        slideContainer.setAttribute('aria-live', playing ? 'off' : 'polite');
+        if (playing && !hovering && !document.hidden) {
+          timer = window.setTimeout(() => {
+            showSlide(current + 1);
+            updatePlayback();
+          }, 6000);
+        }
+      }
+
+      function pause() {
+        playing = false;
+        updatePlayback();
+      }
+
+      toggle.addEventListener('click', () => {
+        playing = !playing;
+        updatePlayback();
+      });
+
+      carousel.querySelector('.photo-prev').addEventListener('click', () => {
+        pause();
+        showSlide(current - 1);
+      });
+
+      carousel.querySelector('.photo-next').addEventListener('click', () => {
+        pause();
+        showSlide(current + 1);
+      });
+
+      carousel.addEventListener('mouseenter', () => {
+        hovering = true;
+        updatePlayback();
+      });
+
+      carousel.addEventListener('mouseleave', () => {
+        hovering = false;
+        updatePlayback();
+      });
+
+      carousel.addEventListener('focusin', (event) => {
+        if (event.target.matches(':focus-visible')) pause();
+      });
+
+      reducedMotion.addEventListener('change', () => {
+        if (reducedMotion.matches) pause();
+      });
+
+      document.addEventListener('visibilitychange', updatePlayback);
+      showSlide(current);
+      controls.hidden = false;
+      updatePlayback();
+    })();
+  </script>
 </body>
 </html>
